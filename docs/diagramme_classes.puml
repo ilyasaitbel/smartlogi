@@ -1,0 +1,90 @@
+@startuml
+hide methods
+skinparam classAttributeIconSize 0
+
+enum Statut {
+  CREE
+  COLLECTE
+  EN_STOCK
+  EN_TRANSIT
+  LIVRE
+}
+
+enum Priorite {
+  BASSE
+  NORMALE
+  HAUTE
+}
+
+class Zone {
+  +id : int
+  +nom : str
+  +code_postal : str <<unique>>
+}
+
+class Client {
+  +id : int
+  +nom : str
+  +prenom : str
+  +email : str <<unique>>
+  +telephone : str
+  +adresse : str
+}
+
+class Destinataire {
+  +id : int
+  +nom : str
+  +prenom : str
+  +email : str
+  +telephone : str
+  +adresse : str
+}
+
+class Livreur {
+  +id : int
+  +nom : str
+  +prenom : str
+  +telephone : str
+  +vehicule : str
+  +id_zone : int <<FK>>
+}
+
+class Colis {
+  +id : int
+  +numero_suivi : str <<unique>>
+  +description : str
+  +poids : Decimal << > 0, 2 décimales >>
+  +statut : Statut
+  +priorite : Priorite
+  +ville_destination : str
+  +date_creation : datetime
+  +chemin_preuve_livraison : str [0..1]
+  +id_client_expediteur : int <<FK>>
+  +id_destinataire : int <<FK>>
+  +id_zone : int <<FK>>
+  +id_livreur : int [0..1] <<FK>>
+}
+
+class HistoriqueColis {
+  +id : int
+  +id_colis : int <<FK>>
+  +statut : Statut
+  +date_changement : datetime
+  +commentaire : str [0..1]
+}
+
+Zone "1" -- "0..*" Livreur : couvre
+Zone "1" -- "0..*" Colis : zone de livraison
+Client "1" -- "0..*" Colis : expédie
+Destinataire "1" -- "0..*" Colis : reçoit
+Livreur "0..1" -- "0..*" Colis : est affecté à
+Colis "1" *-- "1..*" HistoriqueColis : historique
+Colis --> Statut
+Colis --> Priorite
+HistoriqueColis --> Statut
+
+note bottom of Colis
+  Statut, numero_suivi, client et date_creation ne sont pas modifiables
+  par une mise à jour. Le statut changera via une opération dédiée.
+end note
+@enduml
