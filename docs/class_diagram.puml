@@ -1,0 +1,126 @@
+@startuml
+
+title SmartLogi SDMS - Diagramme de classes
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 80
+skinparam ArrowColor #475569
+skinparam classBorderColor #94A3B8
+skinparam classFontColor #1E293B
+skinparam classFontStyle bold
+skinparam classAttributeFontColor #334155
+
+hide circle
+hide empty methods
+
+class Zone #E8F1FF {
+    + id : int
+    + nom : str
+    + code_postal : str {unique}
+}
+
+class Livreur #E8F1FF {
+    + id : int
+    + nom : str
+    + prenom : str
+    + telephone : str
+    + vehicule : str
+    + id_zone : int
+}
+
+class ClientExpediteur #E8F1FF {
+    + id : int
+    + nom : str
+    + prenom : str
+    + email : str {unique}
+    + telephone : str
+    + adresse : str
+}
+
+class Destinataire #E8F1FF {
+    + id : int
+    + nom : str
+    + prenom : str
+    + email : str
+    + telephone : str
+    + adresse : str
+}
+
+class Colis #FFF3CD {
+    + id : int
+    + numerosuivi : str {unique}
+    + description : str
+    + poids : Decimal
+    + statut : StatutColis
+    + priorite : PrioriteColis
+    + villedestination : str
+    + datecreation : datetime
+    + cheminpreuvelivraison : str [0..1]
+    + idclientexpediteur : int
+    + iddestinataire : int
+    + idzone : int
+    + idlivreur : int [0..1]
+}
+
+class HistoriqueLivraison #DCFCE7 {
+    + id : int
+    + idcolis : int
+    + statut : StatutColis
+    + datechangement : datetime
+    + commentaire : str [0..1]
+}
+
+enum StatutColis #FCE7F3 {
+    CREE
+    COLLECTE
+    EN_STOCK
+    EN_TRANSIT
+    LIVRE
+}
+
+enum PrioriteColis #FCE7F3 {
+    BASSE
+    NORMALE
+    HAUTE
+}
+
+' Relations
+
+Zone "1" -down- "0..*" Livreur : couvre
+Zone "1" -right- "0..*" Colis : zone de livraison
+
+Livreur "0..1" -right- "0..*" Colis : affectation
+
+Colis "0..*" -right- "1" ClientExpediteur : expedie par
+Colis "0..*" -right- "1" Destinataire : destine a
+
+Colis "1" *-down- "1..*" HistoriqueLivraison : historique
+
+Colis ..> StatutColis
+Colis ..> PrioriteColis
+HistoriqueLivraison ..> StatutColis
+
+' Organisation visuelle
+
+ClientExpediteur -[hidden]down- Destinataire
+Destinataire -[hidden]down- StatutColis
+StatutColis -[hidden]down- PrioriteColis
+
+note left of HistoriqueLivraison #FFFBEA
+    **Regles metier**
+    Poids positif, 2 decimales.
+    Numero de suivi immutable.
+    Client et date de creation
+    non modifiables.
+    Statut modifie uniquement
+    via une operation dediee.
+end note
+
+@enduml

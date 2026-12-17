@@ -1,1 +1,0 @@
-"""SmartLogi application package."""
