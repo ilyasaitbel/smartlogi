@@ -1,9 +1,17 @@
 from fastapi import FastAPI
+
+from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
+from app.modules.clients.router import router as clients
+from app.modules.destinataires.router import router as destinataires
+from app.modules.livreurs.router import router as livreurs
+from app.modules.zones.router import router as zones
 
 setup_logging()
-
-app = FastAPI(title="SmartLogi SDMS")
+app = FastAPI(title="SmartLogi SDMS", version="1.0.0")
+register_exception_handlers(app)
+for router in (zones, clients, destinataires, livreurs):
+    app.include_router(router)
 
 
 @app.get("/")
