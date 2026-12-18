@@ -44,6 +44,6 @@ def register_exception_handlers(app: FastAPI):
 
     @app.exception_handler(Exception)
     async def unexpected_error(_request: Request, exc: Exception):
-        # Database errors may carry submitted data; log the type, not their SQL parameters.
+        # Ne pas journaliser les paramètres SQL : ils peuvent contenir des données personnelles.
         logger.error("Erreur technique non gérée (%s)", type(exc).__name__)
         return failure(500, "internal_error", "Erreur interne.")

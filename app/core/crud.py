@@ -1,4 +1,4 @@
-"""Reusable CRUD mechanics; business checks live in the module services."""
+"""Opérations CRUD communes ; les règles métier restent dans chaque service."""
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
@@ -27,7 +27,7 @@ class CrudRepository:
     def list(self, page, size, q, sort, *conditions):
         query = select(self.model).where(*conditions)
         if q and q.strip() and self.search_fields:
-            # Treat % and _ as ordinary search characters, not wildcards.
+            # % et _ tapés par l’utilisateur restent des caractères ordinaires.
             query = query.where(or_(*[
                 getattr(self.model, field).icontains(q.strip(), autoescape=True)
                 for field in self.search_fields
