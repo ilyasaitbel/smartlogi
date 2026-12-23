@@ -38,6 +38,11 @@ def test_login_valid_invalid_and_unknown_email(api):
 
 
 def test_auth_contract(api):
-    operation = api.get("/openapi.json").json()["paths"]["/auth/login"]["post"]
-    assert "application/x-www-form-urlencoded" in operation["requestBody"]["content"]
+    schema = api.get("/openapi.json").json()
+    operation = schema["paths"]["/auth/login"]["post"]
+    form = operation["requestBody"]["content"]["application/x-www-form-urlencoded"]["schema"]
+    name = form["$ref"].rsplit("/", 1)[-1]
+    definition = schema["components"]["schemas"][name]
+    assert set(definition["properties"]) == {"username", "password"}
+    assert set(definition["required"]) == {"username", "password"}
     assert api.post("/auth/login", data={"username": "admin@example.org"}).status_code == 422
