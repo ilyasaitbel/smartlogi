@@ -11,6 +11,8 @@ from sqlalchemy.pool import StaticPool
 
 # Import the app with an inert engine even if a developer has a production .env.
 os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["JWT_SECRET_KEY"] = "isolated-tests-only-never-use-in-production"
+os.environ["JWT_EXPIRE_MINUTES"] = "60"
 
 from app.core.config import settings
 from app.core.database import Base, get_db
