@@ -93,3 +93,15 @@ intégrée PostgreSQL, créez une base dédiée dont le nom finit par `_test`,
 définissez `TEST_DATABASE_URL` sur celle-ci, puis relancez pytest.
 Les tests appliquent Alembic et contrôlent la concordance entre schéma et modèles.
 Le workflow GitHub Actions utilise une base PostgreSQL jetable.
+## Partie 2 - Jour 1 : connexion JWT
+
+1. Installer les dépendances : `pip install -r requirements-dev.txt`.
+2. Générer une clé : `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   Renseigner `JWT_SECRET_KEY` dans .env (jamais sur GitHub), et `JWT_EXPIRE_MINUTES=60`.
+3. Appliquer la migration : `alembic upgrade head`.
+4. Créer le premier compte : `python -m app.scripts.creer_gestionnaire --email admin@smartlogi.ma`.
+   Saisir le mot de passe deux fois. Ne jamais le mettre dans la commande.
+5. Lancer l'API et ouvrir /docs. Tester POST /auth/login avec username = email.
+   Un bon mot de passe renvoie un jeton Bearer 60 minutes ; un mauvais renvoie 401.
+
+Les droits d'accès et /auth/me sont prévus au Jour 2.

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.core.exceptions import (
-    BusinessRuleException, ConflictException, ForbiddenException, NotFoundException, SDMSException,
+    BusinessRuleException, ConflictException, ForbiddenException, NotFoundException, SDMSException, UnauthorizedException,
 )
 
 logger = logging.getLogger(__name__)
@@ -28,6 +28,8 @@ def failure(status, code, message, details=None, headers=None):
 def register_exception_handlers(app: FastAPI):
     @app.exception_handler(SDMSException)
     async def domain_error(_request: Request, exc: SDMSException):
+        if isinstance(exc, UnauthorizedException):
+            return failure(401, 401, str(exc), headers={"WWW-Authenticate": "Bearer"})
         for kind, (status, code) in STATUS.items():
             if isinstance(exc, kind):
                 return failure(status, code, str(exc))

@@ -16,3 +16,7 @@ class ForbiddenException(SDMSException):
 
 class BusinessRuleException(SDMSException):
     pass
+
+
+class UnauthorizedException(SDMSException):
+    pass

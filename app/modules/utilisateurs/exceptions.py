@@ -1,4 +1,4 @@
-from app.core.exceptions import ConflictException, NotFoundException
+from app.core.exceptions import ConflictException, NotFoundException, UnauthorizedException
 
 
 class UtilisateurNotFoundException(NotFoundException):
@@ -6,4 +6,8 @@ class UtilisateurNotFoundException(NotFoundException):
 
 
 class UtilisateurAlreadyExistsException(ConflictException):
+    pass
+
+
+class InvalidCredentialsException(UnauthorizedException):
     pass

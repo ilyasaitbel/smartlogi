@@ -7,11 +7,12 @@ from app.modules.colis.router import router as colis
 from app.modules.destinataires.router import router as destinataires
 from app.modules.livreurs.router import router as livreurs
 from app.modules.zones.router import router as zones
+from app.modules.utilisateurs.router import router as auth
 
 setup_logging()
 app = FastAPI(title="SmartLogi SDMS", version="1.0.0")
 register_exception_handlers(app)
-for router in (zones, clients, destinataires, livreurs, colis):
+for router in (zones, clients, destinataires, livreurs, colis, auth):
     app.include_router(router)
 
 
