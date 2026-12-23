@@ -12,5 +12,5 @@ class Livreur(Base):
     telephone: Mapped[str] = mapped_column(String(20), nullable=False)
     vehicule: Mapped[str] = mapped_column(String(100), nullable=False)
     id_zone: Mapped[int] = mapped_column(
-        ForeignKey("zones.id"), nullable=False
+        ForeignKey("zones.id"), nullable=False, index=True
     )

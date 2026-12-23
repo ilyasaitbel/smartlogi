@@ -1,9 +1,15 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict
+
+from typing import Annotated
+
+from pydantic import StringConstraints
+
+from app.core.schemas import Name, RequestModel
 
 
-class ZoneCreate(BaseModel):
-    nom: str = Field(min_length=1, max_length=100)
-    code_postal: str = Field(min_length=1, max_length=10)
+class ZoneCreate(RequestModel):
+    nom: Name
+    code_postal: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{5}$")]
 
 
 class ZoneUpdate(ZoneCreate):
@@ -11,6 +17,5 @@ class ZoneUpdate(ZoneCreate):
 
 
 class ZoneResponse(ZoneCreate):
+    model_config = ConfigDict(from_attributes=True)
     id: int
-
-    model_config = ConfigDict(from_attributes=True) 

@@ -1,0 +1,39 @@
+from abc import ABC, abstractmethod
+
+
+class ColisService(ABC):
+    @abstractmethod
+    def get(self, colis_id, *, lock=False): ...
+
+    @abstractmethod
+    def list(self, page, size, q, sort, **filters): ...
+
+    @abstractmethod
+    def create(self, data): ...
+
+    @abstractmethod
+    def update(self, colis_id, data): ...
+
+    @abstractmethod
+    def delete(self, colis_id): ...
+
+    @abstractmethod
+    def assign(self, colis_id, livreur_id): ...
+
+    @abstractmethod
+    def transition(self, colis_id, livreur_id, data): ...
+
+    @abstractmethod
+    def upload_proof(self, colis_id, livreur_id, file, mime): ...
+
+    @abstractmethod
+    def history(self, colis_id): ...
+
+    @abstractmethod
+    def track(self, numerosuivi): ...
+
+    @abstractmethod
+    def list_for_client(self, client_id, page, size, q, sort, **filters): ...
+
+    @abstractmethod
+    def list_for_livreur(self, livreur_id, page, size, q, sort, **filters): ...

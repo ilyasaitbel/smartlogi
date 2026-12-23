@@ -1,26 +1,19 @@
 from fastapi import FastAPI
-from fastapi.exceptions import RequestValidationError
 
+from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
-from app.core.exceptions import SDMSException
-from app.core.exception_handlers import (
-    sdms_exception_handler,
-    validation_exception_handler,
-    unexpected_exception_handler
-)
-from app.modules.zones.router import router as zones_router
+from app.modules.clients.router import router as clients
+from app.modules.colis.router import router as colis
+from app.modules.destinataires.router import router as destinataires
+from app.modules.livreurs.router import router as livreurs
+from app.modules.zones.router import router as zones
 
 setup_logging()
+app = FastAPI(title="SmartLogi SDMS", version="1.0.0")
+register_exception_handlers(app)
+for router in (zones, clients, destinataires, livreurs, colis):
+    app.include_router(router)
 
-app = FastAPI(title="SmartLogi SDMS")
-
-# Exception Handlers
-app.add_exception_handler(SDMSException, sdms_exception_handler)
-app.add_exception_handler(RequestValidationError, validation_exception_handler)
-app.add_exception_handler(Exception, unexpected_exception_handler)
-
-# Routers
-app.include_router(zones_router)
 
 @app.get("/")
 def root():

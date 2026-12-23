@@ -1,9 +1,9 @@
-from app.core.exceptions import NotFoundException, ConflictException
+from app.core.exceptions import ConflictException, NotFoundException
 
 
-class ZoneNotFoundException(NotFoundException):
+class ZoneNotFound(NotFoundException):
     pass
 
 
-class ZoneAlreadyExistsException(ConflictException):
+class ZoneConflict(ConflictException):
     pass

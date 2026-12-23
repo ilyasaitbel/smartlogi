@@ -2,7 +2,7 @@ from enum import Enum
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import String, Integer, Numeric, ForeignKey, DateTime
+from sqlalchemy import String, Integer, Numeric, ForeignKey, DateTime, Index
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
@@ -24,6 +24,13 @@ class PrioriteColis(str, Enum):
 
 class Colis(Base):
     __tablename__ = "colis"
+    __table_args__ = (
+        Index("ix_colis_idclientexpediteur", "idclientexpediteur"),
+        Index("ix_colis_iddestinataire", "iddestinataire"),
+        Index("ix_colis_idzone", "idzone"),
+        Index("ix_colis_idlivreur_statut", "idlivreur", "statut"),
+        Index("ix_colis_datecreation", "datecreation"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
@@ -68,8 +75,16 @@ class Colis(Base):
     )
 
 
+    @property
+    def preuve_deposee(self) -> bool:
+        return self.cheminpreuvelivraison is not None
+
+
 class HistoriqueLivraison(Base):
     __tablename__ = "historique_livraison"
+    __table_args__ = (
+        Index("ix_historique_livraison_idcolis_datechangement_id", "idcolis", "datechangement", "id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 

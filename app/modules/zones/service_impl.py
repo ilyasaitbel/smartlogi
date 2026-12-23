@@ -1,83 +1,15 @@
-from math import ceil
-from app.core.pagination import PaginatedResponse
-from app.modules.zones.service import ZoneService
-from app.modules.zones.repository import ZoneRepository
-from app.modules.zones.models import Zone
-from app.modules.zones.schemas import ZoneCreate, ZoneUpdate, ZoneResponse
-from app.modules.zones.mapper import to_response
-from app.modules.zones.exceptions import (
-    ZoneNotFoundException,
-    ZoneAlreadyExistsException
-)
+from app.core.crud import CrudService
+from .exceptions import ZoneConflict, ZoneNotFound
+from .mapper import to_response
+from .service import ZoneService
 
 
-class ZoneServiceImpl(ZoneService):
+class ZoneServiceImpl(CrudService, ZoneService):
+    unique_field = 'code_postal'
 
-    def __init__(self, repository: ZoneRepository):
-        self.repository = repository
+    def __init__(self, repo):
+        super().__init__(repo, to_response, ZoneNotFound, ZoneConflict)
 
-    def create(self, data: ZoneCreate):
-        existing = self.repository.get_by_code_postal(data.code_postal)
-
-        if existing is not None:
-            raise ZoneAlreadyExistsException("Code postal déjà existant")
-
-        zone = Zone(**data.model_dump())
-
-        self.repository.create(zone)
-        self.repository.db.commit()
-
-        return to_response(zone)
-
-    def get_by_id(self, zone_id: int):
-        zone = self.repository.get_by_id(zone_id)
-
-        if zone is None:
-            raise ZoneNotFoundException("Zone introuvable")
-
-        return to_response(zone)
-
-    def get_all(
-        self,
-        page: int,
-        size: int,
-        q: str | None = None,
-        sort: str = "id"
-    ):
-        zones, total = self.repository.get_all(page, size, q, sort)
-
-        return PaginatedResponse[ZoneResponse](
-            items=[to_response(zone) for zone in zones],
-            total=total,
-            page=page,
-            size=size,
-            pages=ceil(total / size)
-        )
-
-    def update(self, zone_id: int, data: ZoneUpdate):
-        zone = self.repository.get_by_id(zone_id)
-
-        if zone is None:
-            raise ZoneNotFoundException("Zone introuvable")
-
-        existing = self.repository.get_by_code_postal(data.code_postal)
-
-        if existing is not None and existing.id != zone_id:
-            raise ZoneAlreadyExistsException("Code postal déjà existant")
-
-        zone.nom = data.nom
-        zone.code_postal = data.code_postal
-
-        self.repository.update(zone)
-        self.repository.db.commit()
-
-        return to_response(zone)
-
-    def delete(self, zone_id: int):
-        zone = self.repository.get_by_id(zone_id)
-
-        if zone is None:
-            raise ZoneNotFoundException("Zone introuvable")
-
-        self.repository.delete(zone)
-        self.repository.db.commit()
+    def _check_delete(self, item):
+        if self.repo.has_colis(item.id) or self.repo.has_livreurs(item.id):
+            raise ZoneConflict("Suppression impossible : ressource liée.")
