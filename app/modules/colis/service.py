@@ -27,6 +27,9 @@ class ColisService(ABC):
     def upload_proof(self, colis_id, livreur_id, file, mime): ...
 
     @abstractmethod
+    def get_proof(self, colis_id): ...
+
+    @abstractmethod
     def history(self, colis_id): ...
 
     @abstractmethod

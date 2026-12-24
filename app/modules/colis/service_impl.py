@@ -155,6 +155,17 @@ class ColisServiceImpl(ColisService):
         events = self.repo.history(item.id)
         # Le suivi par numéro ne révèle pas les commentaires internes.
         return TrackingResponse(
-            numerosuivi=item.numerosuivi, statut=item.statut,
-            historique=[TrackingEvent.model_validate(x) for x in events],
+            numerosuivi=item.numerosuivi,
+            statut=item.statut,
+            priorite=item.priorite,
+            villedestination=item.villedestination,
+            datecreation=item.datecreation,
+            etapes=[TrackingEvent(statut=x.statut, date=x.datechangement) for x in events],
         )
+
+    def get_proof(self, colis_id):
+        item = self.get(colis_id)
+        path = self.proofs.get(item.cheminpreuvelivraison)
+        if path is None:
+            raise ColisNotFound("Preuve de livraison introuvable.")
+        return path

@@ -1,7 +1,7 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Utilisateur
+from .models import RoleUtilisateur, Utilisateur
 
 
 class UtilisateurRepository:
@@ -16,6 +16,24 @@ class UtilisateurRepository:
         return self.db.get(Utilisateur, utilisateur_id)
 
     def get_by_email(self, email: str) -> Utilisateur | None:
-        # L'identifiant de connexion ne dépend pas des majuscules.
         query = select(Utilisateur).where(Utilisateur.email == email.strip().lower())
         return self.db.scalar(query)
+
+    def get_by_livreur(self, livreur_id: int) -> Utilisateur | None:
+        return self.db.scalar(select(Utilisateur).where(Utilisateur.id_livreur == livreur_id))
+
+    def get_by_client(self, client_id: int) -> Utilisateur | None:
+        return self.db.scalar(select(Utilisateur).where(Utilisateur.id_client_expediteur == client_id))
+
+    def list(self, page: int, size: int, role: RoleUtilisateur | None = None):
+        query = select(Utilisateur)
+        if role is not None:
+            query = query.where(Utilisateur.role == role)
+        total = self.db.scalar(select(func.count()).select_from(query.subquery()))
+        items = self.db.scalars(
+            query.order_by(Utilisateur.id).offset((page - 1) * size).limit(size)
+        ).all()
+        return items, total
+
+    def delete(self, utilisateur: Utilisateur) -> None:
+        self.db.delete(utilisateur)

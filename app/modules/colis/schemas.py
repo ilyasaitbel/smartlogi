@@ -75,12 +75,15 @@ class HistoryEvent(BaseModel):
 
 
 class TrackingEvent(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
     statut: StatutColis
-    datechangement: datetime
+    date: datetime
 
 
 class TrackingResponse(BaseModel):
+    # Seulement les donnees de suivi public, pas de fiche ni de commentaire.
     numerosuivi: str
     statut: StatutColis
-    historique: list[TrackingEvent]
+    priorite: PrioriteColis
+    villedestination: str
+    datecreation: datetime
+    etapes: list[TrackingEvent]

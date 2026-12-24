@@ -73,3 +73,37 @@ def api(test_engine, tmp_path, monkeypatch) -> Iterator[TestClient]:
         finally:
             app.dependency_overrides.clear()
             transaction.rollback()
+
+
+@pytest.fixture
+def admin_api(api):
+    """Le gestionnaire est cree et connecte dans la base de test uniquement."""
+    from app.scripts.creer_gestionnaire import create_gestionnaire
+
+    sessions = api.app.dependency_overrides[get_db]()
+    db = next(sessions)
+    try:
+        create_gestionnaire(db, "admin-jour2@example.org", "TestAdmin2026")
+    finally:
+        sessions.close()
+    login = api.post("/auth/login", data={
+        "username": "admin-jour2@example.org", "password": "TestAdmin2026",
+    })
+    assert login.status_code == 200, login.text
+    api.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
+    return api
+
+
+@pytest.fixture
+def role_headers(admin_api):
+    """Creer un compte via les vraies routes puis recuperer son jeton."""
+    def create(role, fiche_id):
+        email = f"{role.lower()}-{fiche_id}@example.org"
+        data = {"email": email, "role": role, "mot_de_passe": "TestRole2026"}
+        data["id_livreur" if role == "LIVREUR" else "id_client_expediteur"] = fiche_id
+        response = admin_api.post("/utilisateurs", json=data)
+        assert response.status_code == 201, response.text
+        token = admin_api.post("/auth/login", data={"username": email, "password": "TestRole2026"})
+        assert token.status_code == 200, token.text
+        return {"Authorization": f"Bearer {token.json()['access_token']}"}
+    return create

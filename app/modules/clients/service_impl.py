@@ -11,5 +11,7 @@ class ClientServiceImpl(CrudService, ClientService):
         super().__init__(repo, to_response, ClientNotFound, ClientConflict)
 
     def _check_delete(self, item):
+        if item.compte is not None:
+            raise ClientConflict("Supprimez d'abord le compte lie au client.")
         if self.repo.has_colis(item.id):
             raise ClientConflict("Suppression impossible : ressource liée.")

@@ -51,6 +51,15 @@ class ProofStorage:
             raise
         return name
 
+    def get(self, name):
+        # Un nom de preuve en base ne doit jamais permettre de sortir du dossier prive.
+        if not name or Path(name).name != name:
+            return None
+        path = self.directory / name
+        if not path.is_file() or path.is_symlink():
+            return None
+        return path
+
     def discard(self, name):
         if not name or Path(name).name != name:
             return

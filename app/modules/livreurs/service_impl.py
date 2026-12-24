@@ -19,6 +19,11 @@ class LivreurServiceImpl(CrudService, LivreurService):
                 raise LivreurConflict("Zone non modifiable : le livreur a des colis non livrés.")
             self.zones.get(values["id_zone"], lock=True)
 
+    def count_colis_non_livres(self, livreur_id):
+        return self.repo.count_colis_non_livres(livreur_id)
+
     def _check_delete(self, item):
+        if item.compte is not None:
+            raise LivreurConflict("Supprimez d'abord le compte lie au livreur.")
         if self.repo.has_colis(item.id):
             raise LivreurConflict("Suppression impossible : ressource liée.")
