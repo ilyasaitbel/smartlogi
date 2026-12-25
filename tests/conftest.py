@@ -4,30 +4,62 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from dotenv import dotenv_values
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-# Import the app with an inert engine even if a developer has a production .env.
+# Utiliser la base dédiée par défaut, jamais la base de travail.
+# SQLite reste possible explicitement pour un test rapide sans PostgreSQL.
+TEST_URL = os.getenv("TEST_DATABASE_URL")
+if not TEST_URL:
+    base_url = os.getenv("DATABASE_URL") or dotenv_values(".env").get("DATABASE_URL")
+    if base_url and make_url(base_url).get_backend_name() == "postgresql":
+        TEST_URL = make_url(base_url).set(database="smartlogi_test").render_as_string(hide_password=False)
+    else:
+        TEST_URL = "sqlite://"
+
+# Importer avec un moteur inerte, même en présence du .env de travail.
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET_KEY"] = "isolated-tests-only-never-use-in-production"
 os.environ["JWT_EXPIRE_MINUTES"] = "60"
+os.environ["GROQ_API_KEY"] = "cle-factice-tests"
 
 from app.core.config import settings
 from app.core.database import Base, get_db
 from app.main import app
+from app.core.exceptions import ServiceUnavailableException
+from app.modules.chatbot.client_ia import ClientIA
+from app.modules.chatbot.router import get_client_ia
+
+
+class FauxClientIA(ClientIA):
+    def __init__(self):
+        self.messages = []
+        self.en_panne = False
+
+    def envoyer(self, messages):
+        self.messages = messages
+        if self.en_panne:
+            raise ServiceUnavailableException("Service IA temporairement indisponible.")
+        return "Réponse de test."
+
+
+@pytest.fixture
+def faux_client_ia():
+    return FauxClientIA()
 
 
 @pytest.fixture(scope="session")
 def test_engine():
-    url = os.getenv("TEST_DATABASE_URL")
-    if url:
+    url = TEST_URL
+    if make_url(url).get_backend_name() != "sqlite":
         from alembic import command
         from alembic.config import Config
 
         database = make_url(url).database or ""
-        if not database.endswith("_test"):
+        if make_url(url).get_backend_name() != "postgresql" or not database.endswith("_test"):
             pytest.fail("TEST_DATABASE_URL doit pointer vers une base dédiée dont le nom finit par _test.")
         settings.DATABASE_URL = url
         try:
@@ -51,13 +83,18 @@ def test_engine():
 
 
 @pytest.fixture
-def api(test_engine, tmp_path, monkeypatch) -> Iterator[TestClient]:
+def api(test_engine, tmp_path, monkeypatch, faux_client_ia) -> Iterator[TestClient]:
     # Each test gets a real transaction; commits inside the app are only savepoints.
     with test_engine.connect() as connection:
         if connection.dialect.name == "sqlite":
             connection.exec_driver_sql("BEGIN")
             transaction = connection.get_transaction()
         else:
+            # La base a été validée comme base de test séparée.
+            tables = ", ".join(connection.dialect.identifier_preparer.quote(t.name)
+                               for t in Base.metadata.sorted_tables)
+            connection.exec_driver_sql(f"TRUNCATE {tables} RESTART IDENTITY CASCADE")
+            connection.commit()
             transaction = connection.begin()
 
         def sessions():
@@ -66,6 +103,7 @@ def api(test_engine, tmp_path, monkeypatch) -> Iterator[TestClient]:
 
         assert transaction is not None
         app.dependency_overrides[get_db] = sessions
+        app.dependency_overrides[get_client_ia] = lambda: faux_client_ia
         monkeypatch.setattr(settings, "PROOF_DIR", tmp_path / "proofs")
         try:
             with TestClient(app) as client:

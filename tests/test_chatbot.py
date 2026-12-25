@@ -3,30 +3,13 @@ import json
 
 import pytest
 
-from app.core.exceptions import ServiceUnavailableException
-from app.modules.chatbot.client_ia import ClientIA
-from app.modules.chatbot.router import get_client_ia
 from app.modules.chatbot.service import construire_contexte
 from app.modules.colis.schemas import TrackingResponse
 
 
-class FauxClientIA(ClientIA):
-    def __init__(self):
-        self.messages = []
-        self.en_panne = False
-
-    def envoyer(self, messages):
-        self.messages = messages
-        if self.en_panne:
-            raise ServiceUnavailableException("Service IA temporairement indisponible.")
-        return "Réponse de test."
-
-
 @pytest.fixture
-def faux(api):
-    client = FauxClientIA()
-    api.app.dependency_overrides[get_client_ia] = lambda: client
-    return client
+def faux(api, faux_client_ia):
+    return faux_client_ia
 
 
 def test_question_generale(api, faux):
