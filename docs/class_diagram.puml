@@ -91,6 +91,30 @@ enum PrioriteColis #FCE7F3 {
     HAUTE
 }
 
+class Utilisateur #E0E7FF {
+    + id : int
+    + email : str {unique, minuscules}
+    + mot_de_passe_hash : str
+    + role : RoleUtilisateur
+    + date_creation : datetime
+    + id_livreur : int [0..1] {unique}
+    + id_client_expediteur : int [0..1] {unique}
+}
+
+enum RoleUtilisateur #FCE7F3 {
+    GESTIONNAIRE
+    LIVREUR
+    CLIENT
+}
+
+note right of Utilisateur
+    GESTIONNAIRE : aucune fiche
+    LIVREUR : une fiche livreur
+    CLIENT : une fiche client
+    Aucun compte destinataire.
+    Hash bcrypt, jamais le mot de passe.
+end note
+
 ' Relations
 
 Zone "1" -down- "0..*" Livreur : couvre
@@ -102,6 +126,10 @@ Colis "0..*" -right- "1" ClientExpediteur : expedie par
 Colis "0..*" -right- "1" Destinataire : destine a
 
 Colis "1" *-down- "1..*" HistoriqueLivraison : historique
+
+Utilisateur "0..1" -- "0..1" Livreur : compte livreur
+Utilisateur "0..1" -- "0..1" ClientExpediteur : compte client
+Utilisateur ..> RoleUtilisateur
 
 Colis ..> StatutColis
 Colis ..> PrioriteColis
