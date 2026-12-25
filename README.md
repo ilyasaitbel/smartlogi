@@ -247,3 +247,66 @@ Pour démontrer une panne, arrêter le serveur, remplacer temporairement
 GROQ_API_KEY par invalid_key dans .env, redémarrer et vérifier 503 ;
 restaurer immédiatement la vraie clé, puis redémarrer. Le suivi reste
 disponible. Terminer avec pytest et la couverture.
+
+## Bonus - Interface React SmartLogi
+
+L'interface responsive est dans le dossier frontend/. Elle utilise les
+routes REST existantes, sans données de démonstration en production.
+
+### Lancer l'interface
+
+1. Dans le terminal du backend : `python -m uvicorn app.main:app --reload --port 8080`.
+2. Dans un deuxième terminal :
+
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+3. Ouvrir http://127.0.0.1:5174. Cliquer sur Espace professionnel et
+   utiliser un compte créé par le gestionnaire (voir Jour 1).
+4. Swagger reste disponible sur http://127.0.0.1:8080/docs.
+
+Le proxy Vite transmet les appels /api vers FastAPI. Pour une URL différente,
+copier frontend/.env.example en frontend/.env.local et modifier
+SMARTLOGI_API_URL. Les clés JWT et Groq restent exclusivement dans le .env
+du backend. Le token JWT du compte connecté est conservé dans sessionStorage
+et supprimé lors de la déconnexion. Le backend vérifie toujours les droits,
+même si un utilisateur modifie le frontend.
+
+### Écrans et rôles
+
+- Public : suivi de colis, historique public en 5 étapes, assistant Groq.
+- Gestionnaire : tableau de bord avec compteurs calculés via l'API, recherche,
+  filtres, pagination, création/modification/suppression des colis,
+  affectation des livreurs, historique et preuve, CRUD des répertoires et comptes.
+- Client : ses propres colis, création d'un destinataire et d'un colis,
+  consultation des zones.
+- Livreur : ses colis affectés, passage au statut suivant, dépôt de preuve.
+- Tous : états de chargement, messages d'erreur, interface mobile et ordinateur.
+
+### Organisation du code
+
+- src/App.jsx : session, navigation et tableau de bord.
+- src/Public.jsx : accueil, suivi, connexion, assistant.
+- src/Parcels.jsx : gestion des colis et actions métier.
+- src/Directory.jsx : répertoires et formulaires réutilisables.
+- src/components.jsx : composants visuels communs.
+- src/api.js : appels HTTP, en-tête Bearer et gestion des erreurs.
+- src/styles.css : identité graphique et adaptation mobile.
+
+### Vérifications
+
+```powershell
+cd frontend
+npm test
+npm run build
+```
+
+Cinq tests JavaScript vérifient les routes selon le rôle, les filtres, le JWT
+et les erreurs HTTP. Un test backend vérifie l'origine CORS locale et le
+refus d'une origine inconnue. Recette navigateur : connexion des trois rôles,
+création et affectation d'un colis, transition du livreur, chatbot Groq et
+suivi inconnu. Les opérations d'écriture sont testées dans une base isolée
+avec des données fictives, pas dans la base de travail.
