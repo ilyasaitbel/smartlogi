@@ -3,6 +3,7 @@ from fastapi import Depends, FastAPI
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.openapi import simplify_login_docs
+from app.modules.chatbot.router import router as chatbot
 from app.modules.clients.router import router as clients
 from app.modules.colis.router import router_gestion, router_client, router_livreur, router_suivi
 from app.modules.destinataires.router import router as destinataires
@@ -27,6 +28,7 @@ app.include_router(router_gestion, dependencies=[Depends(get_gestionnaire)])
 app.include_router(router_client, dependencies=[Depends(get_client_proprietaire)])
 app.include_router(router_livreur, dependencies=[Depends(get_livreur_proprietaire)])
 app.include_router(router_suivi)
+app.include_router(chatbot)
 app.include_router(comptes_router, dependencies=[Depends(get_gestionnaire)])
 simplify_login_docs(app)
 

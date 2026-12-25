@@ -31,7 +31,7 @@ def fiches(admin_api):
 
 def test_routes_protegees(api):
     schema = api.get("/openapi.json").json()
-    public = {("/auth/login", "post"), ("/suivi/{numero_suivi}", "get")}
+    public = {("/auth/login", "post"), ("/suivi/{numero_suivi}", "get"), ("/chatbot/messages", "post")}
     seen = set()
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
