@@ -63,8 +63,11 @@ def test_engine():
             pytest.fail("TEST_DATABASE_URL doit pointer vers une base dédiée dont le nom finit par _test.")
         settings.DATABASE_URL = url
         try:
-            command.upgrade(Config("alembic.ini"), "head")
-            command.check(Config("alembic.ini"))
+            config = Config("alembic.ini")
+            # Garder les loggers pytest et applicatifs lors des migrations.
+            config.attributes["configure_logger"] = False
+            command.upgrade(config, "head")
+            command.check(config)
         finally:
             settings.DATABASE_URL = "sqlite://"
         engine = create_engine(url)
