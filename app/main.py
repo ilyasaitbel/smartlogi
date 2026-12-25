@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
@@ -17,6 +18,14 @@ from app.modules.utilisateurs.router import router as auth, comptes_router
 setup_logging()
 app = FastAPI(title="SmartLogi SDMS", version="1.0.0")
 register_exception_handlers(app)
+
+# L'interface locale peut communiquer avec l'API sans ouvrir les origines publiques.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5174", "http://localhost:5174"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 # Chaque router est inclus une seule fois, avec ses droits d'acces.
 app.include_router(auth)
