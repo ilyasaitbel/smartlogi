@@ -20,3 +20,7 @@ class BusinessRuleException(SDMSException):
 
 class UnauthorizedException(SDMSException):
     pass
+
+
+class ServiceUnavailableException(SDMSException):
+    pass

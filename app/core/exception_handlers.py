@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.core.exceptions import (
-    BusinessRuleException, ConflictException, ForbiddenException, NotFoundException, SDMSException, UnauthorizedException,
+    BusinessRuleException, ConflictException, ForbiddenException, NotFoundException, SDMSException, UnauthorizedException, ServiceUnavailableException,
 )
 
 logger = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ STATUS = {
     ConflictException: (409, "conflict"),
     ForbiddenException: (403, "forbidden"),
     BusinessRuleException: (422, "business_rule"),
+    ServiceUnavailableException: (503, "service_unavailable"),
 }
 
 
