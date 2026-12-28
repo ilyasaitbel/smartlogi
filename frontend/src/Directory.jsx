@@ -13,6 +13,7 @@ import {
   Pagination,
 } from './components'
 
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const person = [
   ['nom', 'Nom'],
   ['prenom', 'Prénom'],
@@ -252,7 +253,7 @@ export default function Directory({ api, user, kind }) {
   const c = config[kind],
     manager = user.role === 'GESTIONNAIRE',
     createOnly = user.role === 'CLIENT' && kind === 'destinataires',
-    readOnly = !manager && !createOnly
+    readOnly = demoMode || (!manager && !createOnly)
   const [data, setData] = useState({ items: [], pages: 0, total: 0 }),
     [page, setPage] = useState(1),
     [search, setSearch] = useState(''),
@@ -314,7 +315,7 @@ export default function Directory({ api, user, kind }) {
         title={c.title}
         description={
           readOnly
-            ? 'Consultez les zones disponibles.'
+            ? 'Consultez les informations disponibles.'
             : createOnly
               ? 'Créez les destinataires de vos prochaines expéditions.'
               : 'Organisez et gérez vos données métier.'
@@ -344,23 +345,23 @@ export default function Directory({ api, user, kind }) {
             <div className="empty-icon">
               <UserRound />
             </div>
-            <strong>Créer un destinataire</strong>
-            <span>Vous pouvez utiliser son ID sur un nouveau colis.</span>
+            <strong>{demoMode ? 'Gestion des destinataires' : 'Créer un destinataire'}</strong>
+            <span>{demoMode ? 'La création est disponible dans la version complète.' : 'Vous pouvez utiliser son ID sur un nouveau colis.'}</span>
             {created && (
               <div className="success-message" role="status">
                 Destinataire créé : ID <strong>{created.id}</strong> ·{' '}
                 {created.nom} {created.prenom}
               </div>
             )}
-            <Button onClick={() => setForm({})}>
+            {!demoMode && <Button onClick={() => setForm({})}>
               <Plus size={18} /> Ajouter un destinataire
-            </Button>
+            </Button>}
           </div>
         ) : (
           <>
             <div className="toolbar">
               {kind === 'utilisateurs' ? (
-                <select
+                <select aria-label="Filtrer par rôle"
                   value={role}
                   onChange={(e) => {
                     setRole(e.target.value)
@@ -403,7 +404,7 @@ export default function Directory({ api, user, kind }) {
                       {c.columns.map(([key, label]) => (
                         <th key={key}>{label}</th>
                       ))}
-                      {manager && <th>Actions</th>}
+                      {manager && !demoMode && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -421,7 +422,7 @@ export default function Directory({ api, user, kind }) {
                             )}
                           </td>
                         ))}
-                        {manager && (
+                        {manager && !demoMode && (
                           <td>
                             <div className="row-actions">
                               {kind !== 'utilisateurs' && (

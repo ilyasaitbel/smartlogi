@@ -30,6 +30,7 @@ import {
   Timeline,
 } from './components'
 
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const priorities = ['BASSE', 'NORMALE', 'HAUTE']
 const newParcel = {
   description: '',
@@ -320,7 +321,7 @@ export function ParcelDetail({ api, user, item, close, refresh }) {
   }
   useEffect(() => {
     reload().catch((e) => setError(e.message))
-    if (manager && assignable)
+    if (manager && assignable && !demoMode)
       listAll(api, '/livreurs/')
         .then((x) => setDrivers(x.filter((d) => d.id_zone === parcel.idzone)))
         .catch((e) => setError(e.message))
@@ -403,7 +404,7 @@ export function ParcelDetail({ api, user, item, close, refresh }) {
       {manager && (
         <section className="action-box">
           <h3>Gestion du colis</h3>
-          {assignable && (
+          {assignable && !demoMode && (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -444,7 +445,7 @@ export function ParcelDetail({ api, user, item, close, refresh }) {
           </div>
         </section>
       )}
-      {delivery && next && (
+      {delivery && next && !demoMode && (
         <section className="action-box">
           <h3>Mettre à jour le statut</h3>
           {parcel.statut === 'EN_TRANSIT' && (
@@ -514,7 +515,7 @@ export function Parcels({
   onCreate,
 }) {
   const manager = user.role === 'GESTIONNAIRE',
-    canCreate = manager || user.role === 'CLIENT'
+    canCreate = !demoMode && (manager || user.role === 'CLIENT')
   const [page, setPage] = useState(1),
     [search, setSearch] = useState(''),
     [status, setStatus] = useState(''),
@@ -671,16 +672,24 @@ export function Parcels({
           </div>
         )}
         <Alert message={error} />
+        {!compact && (search || status || priority || sort !== '-datecreation') && (
+          <div className="filter-summary">
+            <span><Filter size={14}/> Filtres actifs</span>
+            <button className="text-btn" onClick={() => { setSearch(''); setStatus(''); setPriority(''); setSort('-datecreation'); setPage(1) }}>
+              <X size={14}/> Réinitialiser
+            </button>
+          </div>
+        )}
         {loading ? (
           <Loading />
         ) : data.items.length === 0 ? (
           <Empty
             title="Aucun colis trouvé"
-            text="Ajoutez une expédition ou modifiez vos filtres."
+            text={search || status || priority ? "Essayez d’autres filtres ou réinitialisez la recherche." : "Vos expéditions apparaîtront ici."}
           />
         ) : (
           <div className="table-scroll">
-            <table>
+            <table className="parcels-table">
               <thead>
                 <tr>
                   <th>Colis</th>
@@ -702,20 +711,20 @@ export function Parcels({
                         <div>
                           <strong>{p.description}</strong>
                           <small title={p.numerosuivi}>
-                            {p.numerosuivi.slice(0, 17)}…
+                            {p.numerosuivi}
                           </small>
                         </div>
                       </div>
                     </td>
-                    <td>{p.villedestination}</td>
-                    <td>
+                    <td data-label="Destination">{p.villedestination}</td>
+                    <td data-label="Statut">
                       <Badge value={p.statut} />
                     </td>
-                    <td>
+                    <td data-label="Priorité">
                       <Badge value={p.priorite} />
                     </td>
-                    <td>{date(p.datecreation)}</td>
-                    <td>
+                    <td data-label="Date">{date(p.datecreation)}</td>
+                    <td data-label="Actions">
                       <div className="row-actions">
                         <button
                           className="icon-btn"
@@ -725,7 +734,7 @@ export function Parcels({
                         >
                           <Eye size={17} />
                         </button>
-                        {manager && p.statut !== 'LIVRE' && (
+                        {manager && !demoMode && p.statut !== 'LIVRE' && (
                           <button
                             className="text-btn small"
                             onClick={() => setModal({ type: 'edit', item: p })}
@@ -733,7 +742,7 @@ export function Parcels({
                             Modifier
                           </button>
                         )}
-                        {manager && p.statut === 'CREE' && !compact && (
+                        {manager && !demoMode && p.statut === 'CREE' && !compact && (
                           <button
                             className="text-btn danger small"
                             onClick={() => setDeletion(p)}

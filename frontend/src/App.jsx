@@ -1,12 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
-  ArrowDownRight,
   ArrowRight,
   BarChart3,
-  Bell,
-  Box,
   ChevronRight,
-  CircleHelp,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -14,8 +10,8 @@ import {
   Menu,
   Package,
   PackageCheck,
-  Plus,
-  Settings2,
+  RefreshCw,
+  CalendarDays,
   ShieldCheck,
   Sparkles,
   Truck,
@@ -46,146 +42,173 @@ const allowed = {
   CLIENT: ['dashboard', 'colis', 'zones', 'destinataires', 'suivi', 'chat'],
   LIVREUR: ['dashboard', 'colis', 'suivi', 'chat'],
 }
+const STATUS_COLORS = ['#a0a6cb', '#e6a454', '#d5be55', '#508be0', '#179d79']
+const formatNumber = new Intl.NumberFormat('fr-FR')
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
+
+function Distribution({ counts }) {
+  const total = counts[0]
+  let offset = 0
+  // Les graphiques représentent les données réelles de l'API, pas des chiffres statiques.
+  const stops = statuses.map((_, index) => {
+    const start = offset
+    offset += total ? counts[index + 1] / total * 100 : 0
+    return STATUS_COLORS[index] + ' ' + start + '% ' + offset + '%'
+  })
+  return (
+    <section className="panel flow-panel">
+      <div className="panel-head">
+        <div>
+          <span className="eyebrow">INDICATEURS DE PERFORMANCE</span>
+          <h2>Flux de livraison</h2>
+          <p>Répartition actuelle de vos expéditions</p>
+        </div>
+        <span className="chart-icon"><BarChart3 size={20} /></span>
+      </div>
+      <div className="distribution">
+        <div className="donut" style={{ background: total ? 'conic-gradient(' + stops.join(',') + ')' : '#e6ebe9' }}
+          role="img" aria-label={statuses.map((s, i) => labels[s] + ' : ' + counts[i + 1]).join(', ')}>
+          <div className="donut-center">
+            <strong>{formatNumber.format(total)}</strong>
+            <span>Total colis</span>
+          </div>
+        </div>
+        <div className="bar-list">
+          {statuses.map((s, i) => (
+            <div className="bar-row" key={s}>
+              <span className="status-legend"><i style={{ background: STATUS_COLORS[i] }} />{labels[s]}</span>
+              <div className="bar-track">
+                <div className="bar-fill" style={{ background: STATUS_COLORS[i], width: (total ? counts[i + 1] / total * 100 : 0) + '%' }} />
+              </div>
+              <strong>{formatNumber.format(counts[i + 1])}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Dashboard({ api, user, go }) {
   const [counts, setCounts] = useState(null),
     [error, setError] = useState(''),
-    [version, setVersion] = useState(0)
+    [version, setVersion] = useState(0),
+    [busy, setBusy] = useState(true),
+    [updated, setUpdated] = useState(null)
   useEffect(() => {
     let live = true
+    setBusy(true)
+    setError('')
     const path = parcelPath(user)
     Promise.all([
       api(path + query({ size: 1 })),
       ...statuses.map((s) => api(path + query({ size: 1, statut: s }))),
     ])
       .then((r) => {
-        if (live) setCounts([r[0].total, ...r.slice(1).map((x) => x.total)])
+        if (live) {
+          setCounts([r[0].total, ...r.slice(1).map((x) => x.total)])
+          setUpdated(new Date())
+        }
       })
       .catch((e) => live && setError(e.message))
-    return () => {
-      live = false
-    }
+      .finally(() => live && setBusy(false))
+    return () => { live = false }
   }, [api, user, version])
   const metrics = counts
     ? [
-        [
-          Package,
-          'Total des colis',
-          counts[0],
-          'Toutes les expéditions',
-          'teal',
-        ],
-        [
-          Warehouse,
-          'En attente',
-          counts[1] + counts[2] + counts[3],
-          'Créés, collectés, en stock',
-          'amber',
-        ],
+        [Package, 'Total des colis', counts[0], 'Toutes les expéditions', 'teal'],
+        [Warehouse, 'En attente', counts[1] + counts[2] + counts[3], 'Créés, collectés, en stock', 'amber'],
         [Truck, 'En transit', counts[4], 'En cours de livraison', 'blue'],
         [PackageCheck, 'Livrés', counts[5], 'Livraisons terminées', 'green'],
       ]
     : []
+  const deliveryRate = counts?.[0] ? Math.round(counts[5] / counts[0] * 100) : 0
+  const today = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  const roleCopy = {
+    GESTIONNAIRE: ['Votre centre de pilotage.', 'Supervisez les colis, les équipes et les zones de livraison.', 'Gérer les colis'],
+    CLIENT: ['Vos expéditions, en un coup d’œil.', 'Retrouvez vos expéditions et suivez leur progression.', 'Mes expéditions'],
+    LIVREUR: ['Votre tournée commence ici.', 'Retrouvez les colis qui vous sont confiés et leur progression.', 'Mes livraisons'],
+  }[user.role]
   return (
     <>
       <Header
-        kicker="VOTRE ESPACE SMARTLOGI"
+        kicker="TABLEAU DE BORD"
         title="Vue d’ensemble"
-        description={
-          'Bienvenue dans votre espace ' +
-          labels[user.role].toLowerCase() +
-          '. Suivez votre activité en temps réel.'
-        }
+        description={'Bienvenue dans votre espace ' + labels[user.role].toLowerCase() + '.'}
         action={
-          <Button kind="secondary" onClick={() => go('colis')}>
-            Voir les colis <ArrowRight size={17} />
-          </Button>
+          <div className="header-actions">
+            <span className="date-chip"><CalendarDays size={16} />{today}</span>
+            <Button kind="secondary" disabled={busy} onClick={() => setVersion((x) => x + 1)}>
+              <RefreshCw size={16} className={busy ? 'spin' : ''} /> Actualiser
+            </Button>
+          </div>
         }
       />
       <div className="dashboard-banner">
-        <div>
-          <span className="banner-tag">
-            <i className="online-dot" /> ESPACE CONNECTÉ
-          </span>
-          <h2>Gardez une longueur d’avance.</h2>
-          <p>
-            Chaque livraison compte. Pilotez vos expéditions depuis un seul
-            endroit.
-          </p>
+        <div className="dashboard-banner-copy">
+          <span className="banner-tag"><ShieldCheck size={13} /> ESPACE SÉCURISÉ</span>
+          <h2>{roleCopy[0]}</h2>
+          <p>{roleCopy[1]}</p>
+          <Button className="banner-action" onClick={() => go('colis')}>
+            {roleCopy[2]} <ArrowRight size={17} />
+          </Button>
         </div>
-        <div className="banner-graphic">
-          <Package size={48} strokeWidth={1.4} />
-          <div />
-          <Truck size={50} strokeWidth={1.4} />
+        <div className="banner-graphic" aria-hidden="true">
+          <svg viewBox="0 0 300 130" className="banner-route">
+            <path d="M18 101H100Q120 101 120 80V50Q120 28 143 28H281" fill="none" stroke="#91d9bf" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round"/>
+            <circle cx="18" cy="101" r="5" fill="#9be2c0"/>
+            <circle cx="281" cy="28" r="5" fill="#9be2c0"/>
+          </svg>
+          <span className="route-icon route-package"><Package size={38} strokeWidth={1.6} /></span>
+          <span className="route-icon route-truck"><Truck size={42} strokeWidth={1.6}/></span>
+          <span className="route-icon route-check"><PackageCheck size={25}/></span>
         </div>
       </div>
+      <div className="metrics-heading">
+        <h2>Votre activité</h2>
+        {updated && <span><i className="online-dot" /> Actualisé à {updated.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</span>}
+      </div>
       <Alert message={error} />
-      {!counts && !error ? (
-        <Loading />
-      ) : (
+      {!counts && busy ? (
+        <div className="metric-grid" aria-busy="true" aria-label="Chargement des indicateurs">
+          {statuses.slice(0, 4).map((s) => <div key={s} className="metric-card metric-skeleton"><i/><i/><i/></div>)}
+        </div>
+      ) : counts ? (
         <div className="metric-grid">
           {metrics.map(([Icon, title, n, sub, color]) => (
             <div className="metric-card" key={title}>
-              <div className={'metric-icon ' + color}>
-                <Icon size={22} />
+              <div className="metric-top">
+                <div className={'metric-icon ' + color}><Icon size={21} /></div>
+                <span className="metric-ratio">{counts[0] ? Math.round(n / counts[0] * 100) : 0} %</span>
               </div>
               <span>{title}</span>
-              <strong>{n}</strong>
+              <strong>{formatNumber.format(n)}</strong>
               <small>{sub}</small>
+              <div className={'metric-progress ' + color}><i style={{width: (counts[0] ? n / counts[0] * 100 : 0) + '%'}}/></div>
             </div>
           ))}
         </div>
-      )}
+      ) : null}
       {counts && (
         <div className="overview-grid">
-          <section className="panel flow-panel">
-            <div className="panel-head">
-              <div>
-                <h2>Flux de livraison</h2>
-                <p>Répartition par statut</p>
-              </div>
-              <BarChart3 size={20} />
-            </div>
-            <div className="bar-list">
-              {statuses.map((s, i) => (
-                <div className="bar-row" key={s}>
-                  <span>{labels[s]}</span>
-                  <div className="bar-track">
-                    <div
-                      className={'bar-fill status-' + i}
-                      style={{
-                        width:
-                          (counts[0] ? (counts[i + 1] / counts[0]) * 100 : 0) +
-                          '%',
-                      }}
-                    />
-                  </div>
-                  <strong>{counts[i + 1]}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
+          <Distribution counts={counts}/>
           <section className="panel support-card">
-            <div className="support-icon">
-              <Sparkles size={26} />
+            <span className="eyebrow">OBJECTIF LIVRAISON</span>
+            <div className="delivery-rate">
+              <div><span>Taux de livraison</span><strong>{deliveryRate}<small>%</small></strong></div>
+              <div className="support-icon"><PackageCheck size={26} /></div>
             </div>
-            <h2>Un besoin d’assistance ?</h2>
-            <p>
-              L'assistant SmartLogi vous explique les statuts et répond à vos
-              questions de suivi.
-            </p>
-            <Button kind="secondary" onClick={() => go('chat')}>
-              Ouvrir l’assistant <ArrowRight size={17} />
-            </Button>
+            <div className="delivery-meter" aria-hidden="true"><i style={{width: deliveryRate + '%'}}/></div>
+            <p>{counts[5]} colis livrés sur {counts[0]} au total.</p>
+            <div className="assistant-callout">
+              <Sparkles size={22}/>
+              <div><strong>Assistant SmartLogi</strong><p>Une question sur vos colis ou leur suivi ?</p></div>
+              <Button kind="secondary" onClick={() => go('chat')} aria-label="Ouvrir l’assistant"><ArrowRight size={17}/></Button>
+            </div>
           </section>
         </div>
       )}
-      <Parcels
-        api={api}
-        user={user}
-        compact
-        version={version}
-        refresh={() => setVersion((x) => x + 1)}
-      />
+      <Parcels api={api} user={user} compact version={version} refresh={() => setVersion((x) => x + 1)} />
     </>
   )
 }
@@ -271,7 +294,7 @@ export default function App() {
   const entries = NAV.filter(([key]) => allowed[user.role]?.includes(key))
   const current = entries.find(([key]) => key === page) || entries[0]
   return (
-    <div className="app-shell">
+    <div className="app-shell"><a className="skip-link" href="#main-content">Aller au contenu</a>
       <aside className={'sidebar ' + (mobile ? 'sidebar-open' : '')}>
         <div className="side-top">
           <Brand light />
@@ -283,11 +306,12 @@ export default function App() {
             <X />
           </button>
         </div>
-        <div className="side-section">ESPACE DE TRAVAIL</div>
-        <nav className="side-nav">
+        <div className="workspace-switch"><div className="workspace-letter">S</div><div><strong>SmartLogi SDMS</strong><small>{labels[user.role]}</small></div><ShieldCheck size={15}/></div><div className="side-section">ESPACE DE TRAVAIL</div>
+        <nav className="side-nav" aria-label="Navigation principale">
           {entries.map(([key, label, Icon]) => (
             <button
               className={page === key ? 'active' : ''}
+              aria-current={page === key ? 'page' : undefined}
               key={key}
               onClick={() => go(key)}
             >
@@ -319,7 +343,7 @@ export default function App() {
             <button
               className="menu-btn icon-btn"
               onClick={() => setMobile(true)}
-              aria-label="Ouvrir le menu"
+              aria-label="Ouvrir le menu" aria-expanded={mobile}
             >
               <Menu />
             </button>
@@ -327,7 +351,7 @@ export default function App() {
             <ChevronRight size={15} />
             <strong>{current?.[1]}</strong>
           </div>
-          <div className="profile">
+          <div className="topbar-right"><span className="connection-status"><i className="online-dot"/> Session active</span><div className="profile">
             <span className="profile-avatar">
               {user.email.slice(0, 2).toUpperCase()}
             </span>
@@ -335,9 +359,10 @@ export default function App() {
               <strong>{user.email}</strong>
               <small>{labels[user.role]}</small>
             </div>
-          </div>
+          </div></div>
         </header>
-        <main className="workspace" key={page}>
+        <main id="main-content" className="workspace" key={page}>
+          {demoMode && <div className="demo-notice" role="status"><ShieldCheck size={17}/><span><strong>Mode démonstration</strong> · Données fictives. Les modifications sont désactivées.</span></div>}
           {page === 'dashboard' ? (
             <Dashboard api={api} user={user} go={go} />
           ) : page === 'colis' ? (

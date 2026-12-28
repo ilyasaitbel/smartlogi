@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -37,7 +37,7 @@ export const Alert = ({ message }) =>
     </div>
   ) : null
 export const Loading = () => (
-  <div className="empty">
+  <div className="empty" role="status" aria-live="polite">
     <LoaderCircle className="spin" />
     Chargement des données…
   </div>
@@ -46,7 +46,7 @@ export const Empty = ({
   title = 'Aucun résultat',
   text = 'Les données apparaîtront ici.',
 }) => (
-  <div className="empty">
+  <div className="empty" role="status">
     <div className="empty-icon">
       <PackageOpen size={27} />
     </div>
@@ -63,24 +63,43 @@ export function Field({ label, children, ...props }) {
   )
 }
 export function Modal({ title, desc, children, close }) {
+  const dialog = useRef(null)
+  const onClose = useRef(close)
+  onClose.current = close
+  // Le focus reste dans le dialogue jusqu'à sa fermeture.
   useEffect(() => {
+    const previous = document.activeElement
+    const focusable = () => [...(dialog.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]') || [])].filter(node => node.getClientRects().length)
     const handler = (event) => {
-      if (event.key === 'Escape') close()
+      if (event.key === 'Escape') onClose.current()
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) return
+      if (event.shiftKey && document.activeElement === items[0]) {
+        event.preventDefault()
+        items.at(-1).focus()
+      } else if (!event.shiftKey && document.activeElement === items.at(-1)) {
+        event.preventDefault()
+        items[0].focus()
+      }
     }
+    focusable()[0]?.focus()
     window.addEventListener('keydown', handler)
     const old = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', handler)
       document.body.style.overflow = old
+      previous?.focus()
     }
-  }, [close])
+  }, [])
   return (
     <div
       className="modal-backdrop"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <section
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -138,6 +157,7 @@ export function Timeline({ tracking }) {
           <div
             className={'timeline-step ' + (i <= current ? 'done' : '')}
             key={s}
+            aria-current={i === current ? 'step' : undefined}
           >
             <div className="step-icon">
               {i <= current ? <Check size={17} /> : <span>{i + 1}</span>}

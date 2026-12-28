@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +7,9 @@ import {
   ChevronRight,
   CircleHelp,
   Clock3,
+  Eye,
+  EyeOff,
+  LoaderCircle,
   LocateFixed,
   LockKeyhole,
   MapPin,
@@ -18,9 +21,12 @@ import {
   ShieldCheck,
   Sparkles,
   Truck,
+  Users,
 } from 'lucide-react'
 import { request, date } from './api'
 import { Alert, Badge, Button, Empty, Field, Timeline } from './components'
+
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 
 export function Brand({ light = false }) {
   return (
@@ -38,6 +44,7 @@ export function Brand({ light = false }) {
 export function Login({ onLogin, back }) {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
+    [showPassword, setShowPassword] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
   async function submit(e) {
@@ -49,6 +56,20 @@ export function Login({ onLogin, back }) {
         method: 'POST',
         body: new URLSearchParams({ username: email, password }),
       })
+      const user = await request('/auth/me', { token: token.access_token })
+      onLogin(token.access_token, user)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  // Aucun mot de passe de démonstration n'est fourni au navigateur.
+  async function demoLogin(role) {
+    setBusy(true)
+    setError('')
+    try {
+      const token = await request('/auth/demo/' + role, { method: 'POST' })
       const user = await request('/auth/me', { token: token.access_token })
       onLogin(token.access_token, user)
     } catch (e) {
@@ -78,7 +99,7 @@ export function Login({ onLogin, back }) {
           </div>
         </div>
         <div className="login-copy">
-          <span className="eyebrow">UNE LOGISTIQUE PLUS SIMPLE</span>
+          <span className="eyebrow">SMARTLOGI / ESPACE PROFESSIONNEL</span>
           <h1>
             Chaque colis.
             <br />
@@ -99,9 +120,10 @@ export function Login({ onLogin, back }) {
           <span className="pill">
             <LockKeyhole size={14} /> Accès sécurisé
           </span>
-          <h1>Bon retour !</h1>
-          <p>Connectez-vous à votre espace SmartLogi.</p>
+          <h1>{demoMode ? "Découvrez SmartLogi." : "Heureux de vous revoir."}</h1>
+          <p>{demoMode ? "Visitez nos trois espaces de travail avec des données fictives." : "Connectez-vous à votre espace SmartLogi."}</p>
           <Alert message={error} />
+          {!demoMode && <>
           <Field
             label="Adresse e-mail"
             type="email"
@@ -111,25 +133,42 @@ export function Login({ onLogin, back }) {
             required
             autoComplete="username"
           />
-          <Field
-            label="Mot de passe"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Votre mot de passe"
-            required
-            autoComplete="current-password"
-          />
+          <Field label="Mot de passe">
+            <div className="password-field">
+              <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="Votre mot de passe" required autoComplete="current-password" />
+              <button type="button" className="password-toggle" aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>
+                {showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}
+              </button>
+            </div>
+          </Field>
           <Button disabled={busy} className="full" type="submit">
             {busy ? 'Connexion…' : 'Se connecter'}
             <ArrowRight size={18} />
           </Button>
+          </>}
+          {demoMode && (
+            <div className="demo-login">
+              <div className="demo-heading"><Sparkles size={17}/><strong>Explorer la démonstration</strong></div>
+              <p>Explorez le tableau de bord et les données de chaque rôle, sans inscription ni mot de passe.</p>
+              <div className="demo-options">
+                {[
+                  [ShieldCheck, 'Gestionnaire', 'GESTIONNAIRE', 'Pilotage, colis et équipes'],
+                  [Users, 'Client', 'CLIENT', 'Expéditions et suivi'],
+                  [Truck, 'Livreur', 'LIVREUR', 'Tournées et progression'],
+                ].map(([Icon, label, role, detail]) => (
+                  <button key={role} type="button" disabled={busy} onClick={() => demoLogin(role)}>
+                    <span className="demo-role-icon"><Icon size={22}/></span>
+                    <span className="demo-role-text"><strong>{label}</strong><small>{detail}</small></span>
+                    {busy ? <LoaderCircle className="spin" size={16}/> : <ChevronRight size={18}/>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="login-note">
             <ShieldCheck size={18} />
-            <span>
-              Votre compte est créé par un gestionnaire. Aucune inscription
-              publique.
-            </span>
+            <span>{demoMode ? "Démonstration publique en lecture seule, sans données personnelles réelles." : "Votre compte est créé par un gestionnaire. Aucune inscription publique."}</span>
           </div>
         </form>
       </div>
@@ -141,13 +180,16 @@ export function Tracking({ initial = '' }) {
     [result, setResult] = useState(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  async function search(e) {
-    e.preventDefault()
+  async function search(e, preset) {
+    e?.preventDefault()
+    const code = (preset || number).trim()
+    if (!code || busy) return
+    setNumber(code)
     setError('')
     setResult(null)
     setBusy(true)
     try {
-      setResult(await request('/suivi/' + encodeURIComponent(number.trim())))
+      setResult(await request('/suivi/' + encodeURIComponent(code)))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -178,6 +220,7 @@ export function Tracking({ initial = '' }) {
           <ArrowRight size={18} />
         </Button>
       </form>
+      {demoMode && <button type="button" className="sample-tracking" disabled={busy} onClick={() => search(null, 'SL-DEMO-0009')}><PackageCheck size={16}/><span>Essayer un colis de démonstration</span><ArrowRight size={15}/></button>}
       <Alert message={error} />
       {result && (
         <div className="tracking-result">
@@ -212,6 +255,11 @@ export function Chat() {
     [messages, setMessages] = useState([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('')
+  const messagesView = useRef(null)
+  useEffect(() => {
+    const node = messagesView.current
+    if (node) node.scrollTop = node.scrollHeight
+  }, [messages, busy])
   async function ask(e, preset) {
     e?.preventDefault()
     const q = (preset || question).trim()
@@ -241,11 +289,11 @@ export function Chat() {
         <div>
           <h2>Assistant SmartLogi</h2>
           <span>
-            <i className="online-dot" /> Support intelligent
+            <i className="online-dot" /> {demoMode ? "Mode démonstration" : "Support intelligent"}
           </span>
         </div>
       </div>
-      <div className="chat-messages" aria-live="polite">
+      <div ref={messagesView} className="chat-messages" role="log" aria-live="polite" aria-busy={busy}>
         <div className="bubble bot">
           Bonjour ! Je peux vous aider à comprendre les statuts ou suivre votre
           colis. Comment puis-je vous aider ?
@@ -256,7 +304,7 @@ export function Chat() {
           </div>
         ))}
         {busy && (
-          <div className="bubble bot typing">L'assistant réfléchit…</div>
+          <div className="bubble bot typing"><span className="typing-dots"><i/><i/><i/></span>L'assistant réfléchit…</div>
         )}
       </div>
       {!messages.length && (
@@ -315,7 +363,7 @@ export function PublicHome({ onLogin }) {
           <a href="#suivi">Suivre un colis</a>
           <a href="#assistance">Assistance</a>
           <Button onClick={onLogin}>
-            Espace professionnel <ArrowRight size={17} />
+            {demoMode ? 'Explorer la démo' : 'Espace professionnel'} <ArrowRight size={17} />
           </Button>
         </div>
       </nav>
@@ -323,7 +371,7 @@ export function PublicHome({ onLogin }) {
         <section className="hero">
           <div className="hero-copy">
             <span className="hero-tag">
-              <span className="online-dot" /> LOGISTIQUE. SIMPLE. CONNECTÉE.
+              <Route size={14} /> SMARTLOGI / SOLUTION LOGISTIQUE
             </span>
             <h1>
               Vos livraisons,
@@ -334,12 +382,16 @@ export function PublicHome({ onLogin }) {
               Suivez votre colis, consultez ses étapes et obtenez de l'aide à
               tout moment. SmartLogi vous rapproche de votre destination.
             </p>
-            <a className="hero-link" href="#suivi">
-              Suivre une livraison <ArrowRight size={17} />
-            </a>
+            <div className="hero-actions">
+              <a className="hero-link" href="#suivi">Suivre une livraison <ArrowRight size={17}/></a>
+              <button className="hero-secondary" onClick={onLogin}>{demoMode ? 'Explorer la démo' : 'Espace professionnel'} <ChevronRight size={16}/></button>
+            </div>
+            <div className="hero-proof"><ShieldCheck size={16}/> Un suivi simple, des données protégées.</div>
           </div>
-          <div className="hero-graphic">
+          <div className="hero-graphic" aria-hidden="true">
             <div className="map-grid" />
+            <span className="map-label origin-label"><i/> POINT DE DÉPART</span>
+            <span className="map-label destination-label"><i/> DESTINATION</span>
             <svg
               viewBox="0 0 400 240"
               className="route-line"
@@ -380,6 +432,11 @@ export function PublicHome({ onLogin }) {
               <MapPin size={25} />
             </div>
           </div>
+        </section>
+        <section className="public-section-heading">
+          <span className="eyebrow">VOTRE COLIS, NOTRE PRIORITÉ</span>
+          <h2>Comment pouvons-nous vous aider ?</h2>
+          <p>Le suivi de vos livraisons et l’assistance sont accessibles sans compte.</p>
         </section>
         <div className="public-content">
           <Tracking />
