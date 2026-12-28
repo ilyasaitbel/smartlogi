@@ -25,7 +25,7 @@ Le frontend utilise le proxy Vercel `/api/*` vers le backend ou, à défaut,
 `CORS_ORIGINS=["https://<frontend>.vercel.app"]` sur le backend. Activer
 `VITE_DEMO_MODE=true` au build du frontend.
 
-Vérifier `/health`, les trois rôles et le suivi `SL-DEMO-0001`.
+Vérifier `/`, les trois rôles et le suivi `SL-DEMO-0001`.
 Ne pas exposer de vraies identités ou adresses dans ce mode.
 
 ## Version complète avec PostgreSQL
@@ -63,7 +63,16 @@ aucune donnée personnelle réelle, clé fournisseur ou mot de passe en clair.
 
 L’interface et le backend sont déployés comme deux projets Vercel issus du même dépôt.
 Le projet frontend utilise le répertoire racine `frontend/`. Le fichier `frontend/vercel.json`
-active le mode démo et redirige les appels `/api/...` vers `https://smartlogi-api-ilyas.vercel.app/...`,
-ce qui permet au navigateur de conserver une même origine. Le backend ne reçoit aucune clé Groq
-et la base fictive intégrée est en lecture seule. Pour un usage complet en local, lancez le frontend
-normalement, sans `VITE_DEMO_MODE`, avec votre base PostgreSQL et un compte authentifié.
+active le mode démo et configure `VITE_API_URL=https://smartlogi-api-ilyas.vercel.app`
+pour éviter les redirections des routes de collections. FastAPI autorise précisément
+`https://smartlogi-ilyas.vercel.app` par CORS. Les liens publics sont :
+- Interface : https://smartlogi-ilyas.vercel.app/
+- API / Swagger : https://smartlogi-api-ilyas.vercel.app/docs
+
+La base PostgreSQL Neon `smartlogi-demo-db` (plan Free) est dédiée aux données fictives.
+Le backend reçoit `DATABASE_URL` via l’intégration Vercel, garde `DEMO_READ_ONLY=true`
+et `PROOF_STORAGE=database`. Les déploiements Vercel sont en lecture seule par défaut,
+évitant les écritures publiques depuis des previews. Aucune clé Groq n'est fournie.
+Pour un usage complet en local, lancez le frontend normalement, sans `VITE_DEMO_MODE`,
+avec votre base PostgreSQL et un compte authentifié. La base SQLite intégrée reste un
+mode de secours pour un déploiement sans `DATABASE_URL`.

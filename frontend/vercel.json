@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "VITE_DEMO_MODE=true npm run build",
+  "buildCommand": "VITE_DEMO_MODE=true VITE_API_URL=https://smartlogi-api-ilyas.vercel.app npm run build",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://smartlogi-api-ilyas.vercel.app/:path*" }
   ]

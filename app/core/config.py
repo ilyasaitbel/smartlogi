@@ -15,9 +15,15 @@ class Settings(BaseSettings):
     GROQ_TIMEOUT_SECONDS: float = Field(default=15, gt=0)
     PROOF_DIR: Path = Path('var/proofs')
 
-    DEMO_READ_ONLY: bool = False
-    PROOF_STORAGE: Literal["filesystem", "database"] = "filesystem"
-    CORS_ORIGINS: list[str] = ["http://127.0.0.1:5174", "http://localhost:5174"]
+    # Une démo hébergée ne doit jamais offrir des écritures publiques par défaut.
+    DEMO_READ_ONLY: bool = Field(default_factory=lambda: os.getenv("VERCEL") == "1")
+    PROOF_STORAGE: Literal["filesystem", "database"] = Field(
+        default_factory=lambda: "database" if os.getenv("VERCEL") == "1" else "filesystem"
+    )
+    CORS_ORIGINS: list[str] = Field(default_factory=lambda: [
+        "http://127.0.0.1:5174", "http://localhost:5174",
+        *(["https://smartlogi-ilyas.vercel.app"] if os.getenv("VERCEL") == "1" else []),
+    ])
 
     model_config = SettingsConfigDict(env_file=".env")
 
