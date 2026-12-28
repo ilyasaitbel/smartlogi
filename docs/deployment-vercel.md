@@ -58,3 +58,12 @@ DATABASE_URL=sqlite:// JWT_SECRET_KEY=<secret-temporaire-local> python -m app.sc
 
 La commande refuse de remplacer un fichier existant. Ce fichier ne contient
 aucune donnée personnelle réelle, clé fournisseur ou mot de passe en clair.
+
+### Interface Vercel de démonstration
+
+L’interface et le backend sont déployés comme deux projets Vercel issus du même dépôt.
+Le projet frontend utilise le répertoire racine `frontend/`. Le fichier `frontend/vercel.json`
+active le mode démo et redirige les appels `/api/...` vers `https://smartlogi-api-ilyas.vercel.app/...`,
+ce qui permet au navigateur de conserver une même origine. Le backend ne reçoit aucune clé Groq
+et la base fictive intégrée est en lecture seule. Pour un usage complet en local, lancez le frontend
+normalement, sans `VITE_DEMO_MODE`, avec votre base PostgreSQL et un compte authentifié.
