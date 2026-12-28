@@ -1,4 +1,6 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
+from app.core.config import settings
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.exception_handlers import register_exception_handlers
@@ -22,10 +24,31 @@ register_exception_handlers(app)
 # L'interface locale peut communiquer avec l'API sans ouvrir les origines publiques.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5174", "http://localhost:5174"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+# La demo publique partage des donnees fictives ; elle ne peut pas les modifier.
+@app.middleware("http")
+async def protect_demo(request: Request, call_next):
+    path = request.scope["path"].rstrip("/")
+    if settings.DEMO_READ_ONLY and request.method not in {"GET", "HEAD", "OPTIONS"}:
+        demo_actions = {"/auth/login", "/chatbot/messages"}
+        demo_actions.update(f"/auth/demo/{role}" for role in ("GESTIONNAIRE", "CLIENT", "LIVREUR"))
+        relative = path.removeprefix("/api") if path.startswith("/api/") else path
+        if relative not in demo_actions or request.method != "POST":
+            return JSONResponse(
+                status_code=403,
+                content={"error": {"code": "demo_read_only", "message": "Démonstration en lecture seule.", "details": None}},
+            )
+    return await call_next(request)
+
+
+@app.get("/health", include_in_schema=False)
+def health():
+    return {"status": "ok", "demo": settings.DEMO_READ_ONLY}
+
 
 # Chaque router est inclus une seule fois, avec ses droits d'acces.
 app.include_router(auth)

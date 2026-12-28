@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 
+from app.core.config import settings
 from app.modules.colis.schemas import TrackingResponse
 from app.modules.colis.service import ColisService
 
@@ -34,6 +35,17 @@ class ChatbotService:
         self.client_ia = client_ia
 
     def repondre(self, demande: QuestionChatbot) -> ReponseChatbot:
+        if settings.DEMO_READ_ONLY:
+            # Ce mode ne sollicite aucun fournisseur IA, et l'annonce clairement.
+            if not demande.numero_suivi:
+                return ReponseChatbot(reponse="[Mode démo sans IA] Indiquez un numéro de suivi pour consulter un colis fictif.")
+            suivi = self.colis_service.track(demande.numero_suivi)
+            labels = {"CREE": "créé", "COLLECTE": "collecté", "EN_STOCK": "en stock",
+                      "EN_TRANSIT": "en transit", "LIVRE": "livré"}
+            return ReponseChatbot(reponse=(
+                f"[Mode démo sans IA] Le colis {suivi.numerosuivi} est {labels[suivi.statut.value]}. "
+                f"Destination : {suivi.villedestination}. Consultez son historique dans le suivi."
+            ))
         messages = [{"role": "system", "content": lire_prompt()}]
 
         # La base reste sous le contrôle du backend ; un numéro inconnu donne 404.

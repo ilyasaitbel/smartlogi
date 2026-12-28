@@ -14,7 +14,7 @@ from app.modules.livreurs.service import LivreurService
 from app.modules.zones.dependencies import get_zone_service
 from app.modules.zones.service import ZoneService
 
-from .proof import ProofStorage
+from .proof import DatabaseProofStorage, ProofStorage
 from .repository import ColisRepository
 from .service import ColisService
 from .service_impl import ColisServiceImpl
@@ -27,4 +27,5 @@ def get_colis_service(
     destinataires: Annotated[DestinataireService, Depends(get_destinataire_service)],
     livreurs: Annotated[LivreurService, Depends(get_livreur_service)],
 ) -> ColisService:
-    return ColisServiceImpl(ColisRepository(db), zones, clients, destinataires, livreurs, ProofStorage(settings.PROOF_DIR))
+    proofs = DatabaseProofStorage(db) if settings.PROOF_STORAGE == "database" else ProofStorage(settings.PROOF_DIR)
+    return ColisServiceImpl(ColisRepository(db), zones, clients, destinataires, livreurs, proofs)

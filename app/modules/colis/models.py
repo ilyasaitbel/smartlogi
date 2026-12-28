@@ -2,7 +2,7 @@ from enum import Enum
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import String, Integer, Numeric, ForeignKey, DateTime, Index
+from sqlalchemy import String, Integer, Numeric, ForeignKey, DateTime, Index, LargeBinary
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
@@ -103,3 +103,11 @@ class HistoriqueLivraison(Base):
     commentaire: Mapped[str | None] = mapped_column(
         String(500), nullable=True
     )
+
+
+class PreuveLivraison(Base):
+    # Stockage persistant pour un serveur sans disque local durable.
+    __tablename__ = "preuves_livraison"
+    nom: Mapped[str] = mapped_column(String(255), primary_key=True)
+    mime: Mapped[str] = mapped_column(String(64), nullable=False)
+    contenu: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)

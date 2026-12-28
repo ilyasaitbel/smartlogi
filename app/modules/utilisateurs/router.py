@@ -1,4 +1,9 @@
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.security import create_access_token
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.pagination import PaginatedResponse
@@ -22,6 +27,18 @@ def login(
 ):
     # Le formulaire OAuth2 utilise username pour l'email de connexion.
     return service.login(form.username, form.password)
+
+
+@router.post("/demo/{role}", response_model=TokenResponse, include_in_schema=settings.DEMO_READ_ONLY)
+def demo_login(role: RoleUtilisateur, db: Session = Depends(get_db)):
+    # Aucun mot de passe public : seuls les trois comptes fictifs sont accessibles.
+    if not settings.DEMO_READ_ONLY:
+        raise HTTPException(status_code=404, detail="Démonstration désactivée.")
+    email = f"{role.value.lower()}.demo@example.com"
+    user = db.scalar(select(Utilisateur).where(Utilisateur.email == email, Utilisateur.role == role))
+    if not user:
+        raise HTTPException(status_code=404, detail="Compte de démonstration indisponible.")
+    return TokenResponse(access_token=create_access_token(user.id, user.role.value))
 
 
 @router.get("/me", response_model=UtilisateurResponse)

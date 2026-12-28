@@ -136,6 +136,10 @@ class ColisServiceImpl(ColisService):
         old_name = item.cheminpreuvelivraison
         new_name = self.proofs.store(file, mime)
         item.cheminpreuvelivraison = new_name
+        if self.proofs.transactional:
+            self.proofs.discard(old_name)
+            self._commit()
+            return to_response(item)
         try:
             self._commit()
         except Exception:

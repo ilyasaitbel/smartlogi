@@ -9,6 +9,7 @@ from app.core.schemas import PositiveId
 
 from .dependencies import get_colis_service
 from .mapper import to_response
+from .proof import ProofDocument
 from .models import PrioriteColis, StatutColis
 from .schemas import (
     Assignment, ColisCreate, ColisResponse, ColisUpdate, HistoryEvent,
@@ -65,7 +66,11 @@ def read(colis_id: PositiveId, service: Service):
 @router_gestion.get("/colis/{colis_id}/preuve", tags=["Colis"])
 def read_proof(colis_id: PositiveId, service: Service):
     path = service.get_proof(colis_id)
-    return FileResponse(path, filename=path.name)
+    if isinstance(path, ProofDocument):
+        return Response(path.data, media_type=path.mime,
+                        headers={"Content-Disposition": f'attachment; filename="{path.name}"',
+                                 "Cache-Control": "private, no-store"})
+    return FileResponse(path, filename=path.name, headers={"Cache-Control": "private, no-store"})
 
 
 @router_gestion.get("/colis/{colis_id}/historique", response_model=list[HistoryEvent], tags=["Colis"])
